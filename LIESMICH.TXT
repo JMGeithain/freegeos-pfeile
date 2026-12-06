@@ -1,0 +1,39 @@
+PFEILE fuer FreeGEOS - Version 0.1
+====================================
+
+ERSTER SPIELBARER PROTOTYP
+
+Pfeile ist ein eigenstaendiges Pfeil-Puzzlespiel fuer FreeGEOS / PC/GEOS.
+Die Spielidee orientiert sich am iPhone-Spiel "Arrows".
+
+SPIELREGELN
+  - Klicke einen Pfeil an.
+  - Ein Pfeil kann entfernt werden, wenn sein Weg in Pfeilrichtung frei ist.
+  - Ein anderes Pfeilsegment im Weg blockiert den Zug.
+  - Ein blockierter Versuch kostet ein Leben.
+  - Du beginnst mit drei Leben.
+  - Entferne alle Pfeile, um das Level zu schaffen.
+
+BEDIENUNG
+  Maus       Pfeil auswaehlen
+  R          Level neu starten
+  Klick oben rechts  Level neu starten
+
+INSTALLATION
+  Nach erfolgreichem Build die Datei PFEILE.GEO in den Ordner WORLD
+  der FreeGEOS-Installation kopieren und FreeGEOS starten.
+
+BAUEN
+  Das Projektverzeichnis Pfeile nach
+  %LOCAL_ROOT%\Appl\Pfeile kopieren.
+  Dort mkmf und anschliessend pmake ausfuehren.
+
+ENTWICKLUNGSSTAND
+  Version 0.1 enthaelt ein fest eingebautes Test-Level mit sechs Pfeilen,
+  Mausbedienung, Wegpruefung, drei Leben und Neustart.
+  Ein erfolgreicher Build und ein nativer Laufzeittest stehen noch aus.
+
+Die naechsten Versionen erhalten weitere Level, Rueckgaengig,
+Spielstandspeicherung, Animationen und eine vollstaendige Oberflaeche.
+
+Lizenz: MIT
