@@ -16,3 +16,9 @@ Regel:
 
 Die endgültige externe Leveldatei-Syntax wird vor der Einführung
 der Level-Ladefunktion festgelegt.
+
+Loesungsfolge fuer den Funktionstest:
+  Pfeil 2 -> Pfeil 1 -> Pfeil 3 -> Pfeil 4 -> Pfeil 5 -> Pfeil 6
+
+Diese Reihenfolge bezieht sich auf die sechs Pfeile in Pfeile/pfeile.goc.
+Sie dient dazu, die Freigabepruefung nach jedem entfernten Pfeil zu testen.
