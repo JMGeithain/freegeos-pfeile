@@ -26,19 +26,12 @@
  *              Konstanten und Datentypen
  ***********************************************************************/
 
-#define BOARD_LEFT     42
-#define BOARD_TOP      88
-#define BOARD_RIGHT    598
-#define BOARD_BOTTOM   414
 #define ARROW_COUNT    6
 #define MAX_POINTS     6
 
 #define GAME_LIVES     3
 #define GAME_LEVEL     1
 
-#define C_WHITE        15
-#define C_BLUE         1
-#define C_RED          4
 
 typedef struct {
     sword x;
@@ -282,6 +275,7 @@ DrawGame(GStateHandle gs)
 
     sprintf(buf, "Level %u", level);
     GrDrawText(gs, 500, 18, buf, 0);
+    GrDrawText(gs, 560, 46, "Neu", 0);
 
     GrSetTextColor(gs, CF_INDEX, C_RED, 0, 0);
     sprintf(buf, "Leben: %u", lives);
@@ -404,6 +398,11 @@ HandleClick(sword x, sword y)
     @callsuper();
 }
 
+@method PfeilePageClass, MSG_VIS_RECALC_SIZE
+{
+    return MAKE_SIZE_DWORD(640, 460);
+}
+
 @method PfeilePageClass, MSG_VIS_DRAW
 {
     GrSaveState(gstate);
@@ -432,4 +431,16 @@ HandleClick(sword x, sword y)
         ResetGame();
         @call self::MSG_VIS_REDRAW_ENTIRE_OBJECT();
     }
+}
+
+/* Die GenView leitet normale Tastendruecke an das Content-Objekt.
+ * R startet das aktuelle Level neu. */
+@method PfeileContentClass, MSG_META_KBD_CHAR
+{
+    if ((flags & CF_FIRST_PRESS) && !(flags & CF_RELEASE) &&
+        !(flags & CF_STATE_KEY)) {
+        @send PFPage::MSG_PFEILE_PAGE_KEY(character, flags);
+        return;
+    }
+    @callsuper();
 }
