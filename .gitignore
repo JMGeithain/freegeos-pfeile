@@ -1,0 +1,15 @@
+# FreeGEOS build output
+*.geo
+*.obj
+*.lib
+*.sym
+*.map
+*.err
+*.mkf
+*.mk
+*.ec
+*.bak
+
+# Local SDK / build directories
+build/
+out/
