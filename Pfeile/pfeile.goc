@@ -340,7 +340,9 @@ HandleClick(sword x, sword y)
 @start AppResource;
 
 @object GenApplicationClass PfeileApp = {
+    GI_visMoniker = @PfeileTextMoniker;
     GI_comp = @PFPrimary;
+    gcnList(MANUFACTURER_ID_GEOWORKS, GAGCNLT_WINDOWS) = @PFPrimary;
 }
 
 @visMoniker PfeileTextMoniker = "Pfeile";
