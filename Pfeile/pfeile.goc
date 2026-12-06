@@ -413,6 +413,7 @@ HandleClick(sword x, sword y)
 @method PfeilePageClass, MSG_META_START_SELECT
 {
     retVal->flags = MRF_PROCESSED;
+    @send PFView::MSG_META_GRAB_FOCUS_EXCL();
     HandleClick(xPosition, yPosition);
     @call self::MSG_VIS_REDRAW_ENTIRE_OBJECT();
 }
