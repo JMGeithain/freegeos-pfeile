@@ -52,3 +52,42 @@ pmake
 
 Die erzeugte `pfeile.geo` wird in `WORLD` der FreeGEOS-Installation
 kopiert. Der genaue Build wird nach dem ersten SDK-Test dokumentiert.
+
+## Abgleich mit dem vorhandenen GOC-Projekt
+
+Die Projektstruktur und die Geode-Parameter wurden mit dem bereits vorhandenen
+Projekt `JMGeithain/freegeos-test/GTSFree` abgeglichen:
+
+- `name`, `longname`, `tokenchars`, `tokenid`, `type`, `class` und
+  `appobj` folgen dessen `.gp`-Aufbau.
+- `GenApplicationClass`, `GenPrimaryClass`, `GenViewClass`,
+  `VisContentClass` und die eigene `VisClass` folgen dessen GOC-Muster.
+- Die Tastaturweiterleitung ist wie dort in der Content-Klasse vorgesehen.
+- Die Seite meldet eine feste Dokumentgröße von 640 x 460 Pixel.
+
+Die GOC-Datei ist bewusst auf ASCII beschränkt. Das vermeidet einen
+Zeichensatzkonflikt beim Ablegen über die GitHub-Dateiverwaltung. Sichtbare
+deutsche Texte sind im Prototyp deshalb teilweise ohne Umlaute geschrieben.
+
+## Test des fest eingebauten Levels
+
+Die in `levels/LEVEL01.TXT` dokumentierte Folge wurde anhand der
+Kollisionsfunktion des Quelltexts rechnerisch durchgespielt:
+
+1. Pfeil 2
+2. Pfeil 1
+3. Pfeil 3
+4. Pfeil 4
+5. Pfeil 5
+6. Pfeil 6
+
+Damit ist die angegebene Folge für die aktuelle Datenstruktur freigegeben.
+Das ersetzt keinen Test in der laufenden FreeGEOS-Oberfläche.
+
+## Noch offene technische Prüfung
+
+- GOC/Watcom/GLUE-Build mit der konkreten lokalen Toolchain
+- Fensterkoordinaten und Mausereignisse in der Zielumgebung
+- tatsächliche Tastaturfokussierung nach dem Mausklick
+- Darstellung bei abweichender Bildschirmauflösung
+- Laufzeittest von Sieg, Niederlage und Neustart
