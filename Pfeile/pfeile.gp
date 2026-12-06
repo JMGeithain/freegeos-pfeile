@@ -7,6 +7,8 @@
 
 name     pfeile.app
 longname "Pfeile"
+
+# Eigene Anwendungskennung; Tokenchars muessen eindeutig sein.
 tokenchars "PFLE"
 tokenid    16506
 
@@ -24,3 +26,6 @@ library ansic
 resource AppResource  ui-object
 resource Interface    ui-object
 resource Content      object
+
+export PfeileContentClass
+export PfeilePageClass
