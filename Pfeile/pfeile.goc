@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Pfeile für FreeGEOS
+ *  PROJEKT:   Pfeile fuer FreeGEOS
  *  VERSION:   0.1 - erster spielbarer Prototyp
  *  ZIEL:      FreeGEOS / PC/GEOS
  *  SPRACHE:   GOC/C
@@ -38,7 +38,7 @@ typedef struct {
     sword y;
 } PfeilPoint;
 
-/* dx/dy geben die Richtung vom letzten Liniensegment nach außen an.
+/* dx/dy geben die Richtung vom letzten Liniensegment nach aussen an.
  * Die Pfeilspitze liegt jeweils im letzten Punkt. */
 typedef struct {
     byte       active;
@@ -125,7 +125,7 @@ ResetGame(void)
     levelWon = FALSE;
 }
 
-/* Prüft, ob ein anderes Pfeilsegment den Strahl vor der Pfeilspitze
+/* Prueft, ob ein anderes Pfeilsegment den Strahl vor der Pfeilspitze
  * schneidet. Alle Levelsegmente verlaufen waagerecht oder senkrecht. */
 static Boolean
 SegmentBlocksRay(const Pfeil *moving, PfeilPoint a, PfeilPoint b)
