@@ -1,0 +1,435 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Pfeile für FreeGEOS
+ *  VERSION:   0.1 - erster spielbarer Prototyp
+ *  ZIEL:      FreeGEOS / PC/GEOS
+ *  SPRACHE:   GOC/C
+ *  LIZENZ:    MIT
+ *
+ *  Spielprinzip:
+ *  Ein Pfeil darf entfernt werden, wenn der Weg vom Pfeilkopf aus in
+ *  Pfeilrichtung frei ist. Ein blockierter Versuch kostet ein Leben.
+ *
+ *  Der Prototyp verwendet ein fest eingebautes Test-Level. Die
+ *  Levelverwaltung wird in einem folgenden Entwicklungsschritt
+ *  von den Zeichnungs- und Spielfunktionen getrennt.
+ *
+ ***********************************************************************/
+
+@include <stdapp.goh>
+#include <Ansi/stdio.h>
+#include <Ansi/string.h>
+#include <geos.h>
+#include <gstring.h>
+
+/***********************************************************************
+ *              Konstanten und Datentypen
+ ***********************************************************************/
+
+#define BOARD_LEFT     42
+#define BOARD_TOP      88
+#define BOARD_RIGHT    598
+#define BOARD_BOTTOM   414
+#define ARROW_COUNT    6
+#define MAX_POINTS     6
+
+#define GAME_LIVES     3
+#define GAME_LEVEL     1
+
+#define C_WHITE        15
+#define C_BLUE         1
+#define C_RED          4
+
+typedef struct {
+    sword x;
+    sword y;
+} PfeilPoint;
+
+/* dx/dy geben die Richtung vom letzten Liniensegment nach außen an.
+ * Die Pfeilspitze liegt jeweils im letzten Punkt. */
+typedef struct {
+    byte       active;
+    byte       count;
+    sword      dx;
+    sword      dy;
+    PfeilPoint p[MAX_POINTS];
+} Pfeil;
+
+/***********************************************************************
+ *              Klassen
+ ***********************************************************************/
+
+@class PfeileProcessClass, GenProcessClass;
+@endc;
+
+@class PfeileContentClass, VisContentClass;
+@endc;
+
+@class PfeilePageClass, VisClass;
+    @message void MSG_PFEILE_PAGE_RESET();
+    @message void MSG_PFEILE_PAGE_KEY(word character, word flags);
+@endc;
+
+@classdecl PfeileProcessClass, neverSaved;
+@classdecl PfeileContentClass;
+@classdecl PfeilePageClass;
+
+/***********************************************************************
+ *              Spielzustand
+ ***********************************************************************/
+
+static Pfeil arrows[ARROW_COUNT];
+static word lives = GAME_LIVES;
+static word level = GAME_LEVEL;
+static word remaining = ARROW_COUNT;
+static Boolean gameOver = FALSE;
+static Boolean levelWon = FALSE;
+
+static const Pfeil initialArrows[ARROW_COUNT] = {
+    /* Pfeil 1: nach rechts */
+    { 1, 4,  1,  0, { { 92, 142 }, { 164, 142 }, { 164, 190 },
+                       { 238, 190 } } },
+    /* Pfeil 2: nach unten */
+    { 1, 4,  0,  1, { { 326, 102 }, { 326, 158 }, { 390, 158 },
+                       { 390, 230 } } },
+    /* Pfeil 3: nach links */
+    { 1, 4, -1,  0, { { 548, 270 }, { 488, 270 }, { 488, 226 },
+                       { 416, 226 } } },
+    /* Pfeil 4: nach oben */
+    { 1, 4,  0, -1, { { 284, 366 }, { 284, 318 }, { 228, 318 },
+                       { 228, 250 } } },
+    /* Pfeil 5: nach rechts */
+    { 1, 4,  1,  0, { { 88, 330 }, { 150, 330 }, { 150, 282 },
+                       { 220, 282 } } },
+    /* Pfeil 6: nach oben */
+    { 1, 4,  0, -1, { { 454, 366 }, { 454, 326 }, { 510, 326 },
+                       { 510, 284 } } }
+};
+
+/***********************************************************************
+ *              Hilfsfunktionen
+ ***********************************************************************/
+
+static sword
+MinS(sword a, sword b)
+{
+    return a < b ? a : b;
+}
+
+static sword
+MaxS(sword a, sword b)
+{
+    return a > b ? a : b;
+}
+
+static void
+ResetGame(void)
+{
+    memcpy(arrows, initialArrows, sizeof(arrows));
+    lives = GAME_LIVES;
+    remaining = ARROW_COUNT;
+    gameOver = FALSE;
+    levelWon = FALSE;
+}
+
+/* Prüft, ob ein anderes Pfeilsegment den Strahl vor der Pfeilspitze
+ * schneidet. Alle Levelsegmente verlaufen waagerecht oder senkrecht. */
+static Boolean
+SegmentBlocksRay(const Pfeil *moving, PfeilPoint a, PfeilPoint b)
+{
+    PfeilPoint tip;
+    sword lo, hi;
+
+    tip = moving->p[moving->count - 1];
+
+    if (moving->dx > 0) {
+        if (a.y == b.y && a.y == tip.y) {
+            hi = MaxS(a.x, b.x);
+            return hi > tip.x;
+        }
+        if (a.x == b.x && a.x > tip.x) {
+            lo = MinS(a.y, b.y);
+            hi = MaxS(a.y, b.y);
+            return tip.y >= lo && tip.y <= hi;
+        }
+    } else if (moving->dx < 0) {
+        if (a.y == b.y && a.y == tip.y) {
+            lo = MinS(a.x, b.x);
+            return lo < tip.x;
+        }
+        if (a.x == b.x && a.x < tip.x) {
+            lo = MinS(a.y, b.y);
+            hi = MaxS(a.y, b.y);
+            return tip.y >= lo && tip.y <= hi;
+        }
+    } else if (moving->dy > 0) {
+        if (a.x == b.x && a.x == tip.x) {
+            hi = MaxS(a.y, b.y);
+            return hi > tip.y;
+        }
+        if (a.y == b.y && a.y > tip.y) {
+            lo = MinS(a.x, b.x);
+            hi = MaxS(a.x, b.x);
+            return tip.x >= lo && tip.x <= hi;
+        }
+    } else if (moving->dy < 0) {
+        if (a.x == b.x && a.x == tip.x) {
+            lo = MinS(a.y, b.y);
+            return lo < tip.y;
+        }
+        if (a.y == b.y && a.y < tip.y) {
+            lo = MinS(a.x, b.x);
+            hi = MaxS(a.x, b.x);
+            return tip.x >= lo && tip.x <= hi;
+        }
+    }
+    return FALSE;
+}
+
+static Boolean
+CanArrowLeave(word index)
+{
+    word i, j;
+
+    for (i = 0; i < ARROW_COUNT; i++) {
+        if (i == index || !arrows[i].active) continue;
+        for (j = 0; j + 1 < arrows[i].count; j++) {
+            if (SegmentBlocksRay(&arrows[index],
+                                 arrows[i].p[j],
+                                 arrows[i].p[j + 1])) {
+                return FALSE;
+            }
+        }
+    }
+    return TRUE;
+}
+
+static Boolean
+NearSegment(sword x, sword y, PfeilPoint a, PfeilPoint b)
+{
+    if (a.y == b.y) {
+        return y >= a.y - 9 && y <= a.y + 9 &&
+               x >= MinS(a.x, b.x) - 9 &&
+               x <= MaxS(a.x, b.x) + 9;
+    }
+    return x >= a.x - 9 && x <= a.x + 9 &&
+           y >= MinS(a.y, b.y) - 9 &&
+           y <= MaxS(a.y, b.y) + 9;
+}
+
+static sword
+FindArrow(sword x, sword y)
+{
+    sword i;
+    word j;
+
+    for (i = ARROW_COUNT - 1; i >= 0; i--) {
+        if (!arrows[i].active) continue;
+        for (j = 0; j + 1 < arrows[i].count; j++) {
+            if (NearSegment(x, y, arrows[i].p[j],
+                            arrows[i].p[j + 1])) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
+static void
+DrawArrowHead(GStateHandle gs, const Pfeil *a)
+{
+    PfeilPoint p;
+    sword bx, by;
+
+    p = a->p[a->count - 1];
+    bx = p.x - a->dx * 13;
+    by = p.y - a->dy * 13;
+
+    if (a->dx) {
+        GrDrawLine(gs, p.x, p.y, bx, by - 8);
+        GrDrawLine(gs, p.x, p.y, bx, by + 8);
+    } else {
+        GrDrawLine(gs, p.x, p.y, bx - 8, by);
+        GrDrawLine(gs, p.x, p.y, bx + 8, by);
+    }
+}
+
+static void
+DrawOneArrow(GStateHandle gs, const Pfeil *a)
+{
+    word j;
+
+    if (!a->active) return;
+
+    for (j = 0; j + 1 < a->count; j++) {
+        GrDrawLine(gs, a->p[j].x, a->p[j].y,
+                   a->p[j + 1].x, a->p[j + 1].y);
+    }
+    DrawArrowHead(gs, a);
+}
+
+static void
+DrawGame(GStateHandle gs)
+{
+    word i;
+    char buf[64];
+
+    GrSetAreaColor(gs, CF_INDEX, C_WHITE, 0, 0);
+    GrFillRect(gs, 0, 0, 639, 459);
+
+    GrSetTextColor(gs, CF_INDEX, C_BLUE, 0, 0);
+    GrDrawText(gs, 24, 18, "PFEILE", 0);
+
+    sprintf(buf, "Level %u", level);
+    GrDrawText(gs, 500, 18, buf, 0);
+
+    GrSetTextColor(gs, CF_INDEX, C_RED, 0, 0);
+    sprintf(buf, "Leben: %u", lives);
+    GrDrawText(gs, 24, 46, buf, 0);
+
+    GrSetTextColor(gs, CF_INDEX, C_BLUE, 0, 0);
+    sprintf(buf, "Verbleibende Pfeile: %u", remaining);
+    GrDrawText(gs, 170, 46, buf, 0);
+
+    GrSetLineColor(gs, CF_INDEX, C_BLUE, 0, 0);
+    GrDrawHLine(gs, 20, 70, 620);
+
+    GrSetLineWidth(gs, MakeWWFixed(3));
+    for (i = 0; i < ARROW_COUNT; i++) {
+        DrawOneArrow(gs, &arrows[i]);
+    }
+    GrSetLineWidth(gs, MakeWWFixed(1));
+
+    GrSetTextColor(gs, CF_INDEX, C_BLUE, 0, 0);
+    if (gameOver) {
+        GrDrawText(gs, 180, 424, "Spiel vorbei - R oder Neustart-Knopf", 0);
+    } else if (levelWon) {
+        GrDrawText(gs, 210, 424, "Level geschafft! R fuer neues Spiel", 0);
+    } else {
+        GrDrawText(gs, 104, 424,
+                   "Pfeil anklicken, wenn sein Weg frei ist - R: Neustart", 0);
+    }
+}
+
+/* Klick auf einen Pfeil oder auf den Neustartbereich oben rechts. */
+static void
+HandleClick(sword x, sword y)
+{
+    sword found;
+
+    if (x >= 520 && y <= 70) {
+        ResetGame();
+        return;
+    }
+    if (gameOver || levelWon) {
+        ResetGame();
+        return;
+    }
+
+    found = FindArrow(x, y);
+    if (found < 0) return;
+
+    if (CanArrowLeave((word) found)) {
+        arrows[found].active = FALSE;
+        if (remaining) remaining--;
+        if (!remaining) levelWon = TRUE;
+    } else {
+        if (lives) lives--;
+        if (!lives) gameOver = TRUE;
+    }
+}
+
+/***********************************************************************
+ *              Application-Ressource
+ ***********************************************************************/
+
+@start AppResource;
+
+@object GenApplicationClass PfeileApp = {
+    GI_comp = @PFPrimary;
+}
+
+@visMoniker PfeileTextMoniker = "Pfeile";
+
+@end AppResource;
+
+/***********************************************************************
+ *              Interface-Ressource
+ ***********************************************************************/
+
+@start Interface;
+
+@object GenPrimaryClass PFPrimary = {
+    GI_visMoniker = @PfeileTextMoniker;
+    GI_comp = @PFView;
+    HINT_DISPLAY_MAXIMIZED_ON_STARTUP;
+    HINT_CENTER_WINDOW;
+}
+
+@object GenViewClass PFView = {
+    GVI_content = @PFContent;
+    GVI_attrs = @default | GVA_FOCUSABLE;
+    GVI_color = { C_WHITE, 0, 0, 0 };
+    HINT_INITIAL_SIZE = { SST_PIXELS | 640, SST_PIXELS | 460, 0 };
+    HINT_EXPAND_WIDTH_TO_FIT_PARENT;
+    HINT_EXPAND_HEIGHT_TO_FIT_PARENT;
+    HINT_DEFAULT_FOCUS;
+    HINT_DEFAULT_TARGET;
+}
+
+@end Interface;
+
+/***********************************************************************
+ *              Content-Ressource
+ ***********************************************************************/
+
+@start Content;
+
+@object PfeileContentClass PFContent = {
+    VCI_comp = @PFPage;
+}
+
+@object PfeilePageClass PFPage = {
+}
+
+@end Content;
+
+/***********************************************************************
+ *              Methoden
+ ***********************************************************************/
+
+@method PfeileProcessClass, MSG_GEN_PROCESS_OPEN_APPLICATION
+{
+    ResetGame();
+    @callsuper();
+}
+
+@method PfeilePageClass, MSG_VIS_DRAW
+{
+    GrSaveState(gstate);
+    DrawGame(gstate);
+    GrRestoreState(gstate);
+}
+
+@method PfeilePageClass, MSG_META_START_SELECT
+{
+    retVal->flags = MRF_PROCESSED;
+    HandleClick(xPosition, yPosition);
+    @call self::MSG_VIS_REDRAW_ENTIRE_OBJECT();
+}
+
+@method PfeilePageClass, MSG_PFEILE_PAGE_RESET
+{
+    ResetGame();
+    @call self::MSG_VIS_REDRAW_ENTIRE_OBJECT();
+}
+
+@method PfeilePageClass, MSG_PFEILE_PAGE_KEY
+{
+    word lo = character & 0xff;
+
+    if ((lo == 'r') || (lo == 'R')) {
+        ResetGame();
+        @call self::MSG_VIS_REDRAW_ENTIRE_OBJECT();
+    }
+}
