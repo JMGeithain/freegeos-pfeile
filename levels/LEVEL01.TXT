@@ -1,0 +1,18 @@
+PFEILE - LEVEL 01
+=================
+
+Status: fest eingebauter Test-Level (Version 0.1)
+
+Das Level enthält sechs orthogonale Pfeile. Jeder Pfeil besitzt einen
+Linienzug und eine Pfeilspitze. Die Richtung wird durch das letzte
+Liniensegment bestimmt.
+
+Regel:
+- Ein Pfeil kann entfernt werden, wenn kein anderes Pfeilsegment den
+  freien Strahl vor seiner Spitze schneidet.
+- Ein blockierter Versuch kostet ein Leben.
+- Das Spiel beginnt mit drei Leben.
+- Sind alle sechs Pfeile entfernt, ist das Level geschafft.
+
+Die endgültige externe Leveldatei-Syntax wird vor der Einführung
+der Level-Ladefunktion festgelegt.
